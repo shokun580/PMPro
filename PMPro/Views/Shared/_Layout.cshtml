@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@(ViewData["Title"] ?? "PM Pro")</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      @if (User.Identity?.IsAuthenticated == true)
+{
+  <div style="padding:10px 16px;border-bottom:1px solid var(--border)">
+    <div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">เลือกโปรเจค</div>
+    <select id="globalProjectSelect" 
+            style="width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:8px;font-family:'Sarabun',sans-serif;font-size:13px"
+            onchange="switchProject(this.value)">
+      <option value="">-- เลือกโปรเจค --</option>
+    </select>
+  </div>
+}
+      <div class="logo-text">PM Pro</div>
+      <div class="logo-sub">v1.0 · Project Management</div>
+    </div>
+
+    @if (ViewBag.Menu != null)
+    {
+      var menu = ViewBag.Menu as List<PMPro.Models.MenuItem> ?? new();
+      var overviewKeys = new[]{"dashboard","kanban","gantt"};
+      var taskKeys = new[]{"tasks","members","workload"};
+      var chartKeys = new[]{"burndown","velocity","reports"};
+      var adminKeys = new[]{"users","roles","projects","settings"};
+
+      <nav class="sidebar-nav">
+        @if (menu.Any(m => overviewKeys.Contains(m.Key)))
+        {
+          <div class="nav-label">ภาพรวม</div>
+          @foreach (var item in menu.Where(m => overviewKeys.Contains(m.Key)))
+          {
+            <a class="nav-item @(Context.Request.Path.StartsWithSegments(item.Url ?? "") ? "active" : "")" href="@item.Url?projectId=@ViewBag.ProjectId">
+              <span class="icon">@item.Icon</span>@item.Name
+            </a>
+          }
+        }
+        @if (menu.Any(m => taskKeys.Contains(m.Key)))
+        {
+          <div class="nav-label">งาน & ทีม</div>
+          @foreach (var item in menu.Where(m => taskKeys.Contains(m.Key)))
+          {
+            <a class="nav-item @(Context.Request.Path.StartsWithSegments(item.Url ?? "") ? "active" : "")" href="@item.Url?projectId=@ViewBag.ProjectId">
+              <span class="icon">@item.Icon</span>@item.Name
+            </a>
+          }
+        }
+        @if (menu.Any(m => chartKeys.Contains(m.Key)))
+        {
+          <div class="nav-label">วิเคราะห์</div>
+          @foreach (var item in menu.Where(m => chartKeys.Contains(m.Key)))
+          {
+            <a class="nav-item @(Context.Request.Path.StartsWithSegments(item.Url ?? "") ? "active" : "")" href="@item.Url?projectId=@ViewBag.ProjectId">
+              <span class="icon">@item.Icon</span>@item.Name
+            </a>
+          }
+        }
+        @if (menu.Any(m => adminKeys.Contains(m.Key)))
+        {
+          <div class="nav-label">Admin</div>
+          @foreach (var item in menu.Where(m => adminKeys.Contains(m.Key)))
+          {
+            <a class="nav-item @(Context.Request.Path.StartsWithSegments(item.Url ?? "") ? "active" : "")" href="@item.Url">
+              <span class="icon">@item.Icon</span>@item.Name
+            </a>
+          }
+        }
+      </nav>
+    }
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">@(User.Identity?.Name?.FirstOrDefault().ToString().ToUpper() ?? "U")</div>
+        <div class="user-meta">
+          <div class="user-name">@User.Identity?.Name</div>
+          <div class="user-role">@(ViewBag.IsSuperAdmin == true ? "SuperAdmin" : "Member")</div>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button class="btn-icon" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+        <form asp-controller="Auth" asp-action="Logout" method="post" style="display:inline">
+          @Html.AntiForgeryToken()
+          <button type="submit" class="btn-icon" title="Logout">🚪</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main id="main">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <h1 class="page-title">@ViewData["Title"]</h1>
+
+      @if (ViewBag.ProjectId != null)
+      {
+        <div class="project-badge">
+          <span>📁</span>
+          <span id="currentProjectName">โปรเจค #@ViewBag.ProjectId</span>
+        </div>
+      }
+
+      <div class="topbar-right">
+        @if (TempData["Success"] != null)
+        {
+          <div class="toast toast-success">✅ @TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+          <div class="toast toast-error">❌ @TempData["Error"]</div>
+        }
+        @RenderSection("TopbarActions", required: false)
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+      @RenderBody()
+    </div>
+  </main>
+</div>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+<script>
+  // Auto-dismiss toasts
+  setTimeout(() => document.querySelectorAll('.toast').forEach(t => t.style.opacity = '0'), 3500);
+  setTimeout(() => document.querySelectorAll('.toast').forEach(t => t.remove()), 4000);
+</script>
+</body>
+</html>

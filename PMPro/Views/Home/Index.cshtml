@@ -1,0 +1,71 @@
+@model List<(PMPro.Models.Project proj, PMPro.ViewModels.TaskStatsVm stats)>
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div class="section-title">สวัสดี, @ViewBag.UserName 👋</div>
+<div class="section-sub">ภาพรวมโปรเจคทั้งหมดที่คุณรับผิดชอบ</div>
+
+@if (ViewBag.IsSuperAdmin == true)
+{
+  <div class="grid-4 mb-16">
+    <div class="stat-card blue"><div class="stat-val">@ViewBag.TotalProjects</div><div class="stat-label">โปรเจคทั้งหมด</div></div>
+    <div class="stat-card green"><div class="stat-val">@ViewBag.TotalUsers</div><div class="stat-label">ผู้ใช้ในระบบ</div></div>
+    <div class="stat-card orange"><div class="stat-val">@Model.Sum(x=>x.stats.InProgress)</div><div class="stat-label">งานที่กำลังทำ</div></div>
+    <div class="stat-card red"><div class="stat-val">@Model.Sum(x=>x.stats.Rework)</div><div class="stat-label">งานที่ต้องปรับแก้</div></div>
+  </div>
+}
+
+@if (!Model.Any())
+{
+  <div class="empty-state">
+    <div class="icon">🏗️</div>
+    <h3>ยังไม่มีโปรเจค</h3>
+    <p>สร้างโปรเจคแรกเพื่อเริ่มต้น</p>
+    <br>
+    <a href="/Projects/Create" class="btn btn-primary">➕ สร้างโปรเจค</a>
+  </div>
+}
+else
+{
+  <div class="grid-3">
+    @foreach (var (proj, stats) in Model)
+    {
+      <div class="card" style="position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
+          <div>
+            <div style="font-weight:700;font-size:15px">@proj.Name</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">@proj.TotalCycles Cycles · @proj.SprintsPerCycle Sprints/Cycle</div>
+          </div>
+          <span class="badge badge-blue">@stats.ProgressPercent%</span>
+        </div>
+        <div class="progress-bar mb-16" style="height:8px">
+          <div class="progress-fill" style="width:@(stats.ProgressPercent)%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+        </div>
+        <div class="grid-3" style="gap:8px;margin-bottom:14px">
+          <div style="background:var(--bg2);border-radius:8px;padding:8px;text-align:center">
+            <div style="font-size:16px;font-weight:700">@stats.Total</div>
+            <div style="font-size:10px;color:var(--text3)">ทั้งหมด</div>
+          </div>
+          <div style="background:var(--bg2);border-radius:8px;padding:8px;text-align:center">
+            <div style="font-size:16px;font-weight:700;color:var(--success)">@stats.Done</div>
+            <div style="font-size:10px;color:var(--text3)">เสร็จแล้ว</div>
+          </div>
+          <div style="background:var(--bg2);border-radius:8px;padding:8px;text-align:center">
+            <div style="font-size:16px;font-weight:700;color:var(--accent)">@stats.InProgress</div>
+            <div style="font-size:10px;color:var(--text3)">กำลังทำ</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <a href="/Projects/Detail/@proj.Id" class="btn btn-outline btn-sm" style="flex:1;justify-content:center">📁 รายละเอียด</a>
+          <a href="/Tasks/Kanban?projectId=@proj.Id" class="btn btn-primary btn-sm" style="flex:1;justify-content:center">📋 Kanban</a>
+        </div>
+      </div>
+    }
+    <div class="card" style="display:flex;align-items:center;justify-content:center;border-style:dashed;min-height:180px">
+      <a href="/Projects/Create" style="text-align:center;color:var(--text3)">
+        <div style="font-size:36px;margin-bottom:8px">➕</div>
+        <div style="font-size:13px">สร้างโปรเจคใหม่</div>
+      </a>
+    </div>
+  </div>
+}

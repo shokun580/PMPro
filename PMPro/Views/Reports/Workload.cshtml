@@ -1,0 +1,103 @@
+@* Reports/Workload.cshtml *@
+@model List<PMPro.ViewModels.WorkloadVm>
+@{
+  ViewData["Title"] = "Workload";
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var colors = new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107","#22c55e","#f97316","#ec4899","#14b8a6","#6366f1"};
+  var maxPts = Model.Any() ? Model.Max(m => m.TotalPoints) : 1;
+}
+
+@section TopbarActions {
+  <a href="/Reports/ExportTasks?projectId=@proj?.Id" class="btn btn-outline btn-sm">📥 Excel</a>
+  <a href="/Reports/PlanSummary?projectId=@proj?.Id" class="btn btn-primary btn-sm">📄 PDF Report</a>
+}
+
+<div class="grid-2" style="margin-bottom:16px">
+  <div class="card">
+    <div class="card-title">⚖️ Workload by Points</div>
+    @for(int i=0;i<Model.Count;i++) {
+      var m = Model[i];
+      var pct = maxPts > 0 ? (double)m.TotalPoints / (double)maxPts * 100 : 0;
+      <div class="workload-row">
+        <div class="workload-name">
+          <div class="avatar" style="display:inline-flex;background:@colors[i%colors.Length];width:20px;height:20px;font-size:8px;margin-right:4px">
+            @(m.FullName.Length>0?m.FullName[0].ToString().ToUpper():"?")
+          </div>@m.FullName
+        </div>
+        <div class="workload-bar-wrap">
+          <div class="workload-bar-fill" style="width:@(pct.ToString("0"))%;background:@colors[i%colors.Length]">
+            @if(pct>15){<span>@m.TotalPoints.ToString("0.#") pts</span>}
+          </div>
+        </div>
+        <div class="workload-val">@m.TotalPoints.ToString("0.#")</div>
+      </div>
+    }
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Task Distribution</div>
+    <canvas id="workloadChart" height="220"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 รายละเอียด Workload ทีม</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>สมาชิก</th><th>Role</th><th>งานทั้งหมด</th>
+          <th>เสร็จ</th><th>กำลังทำ</th><th>Est.Points</th>
+          <th>T01</th><th>T02</th><th>T03</th><th>T04</th><th>Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach(var m in Model) {
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                @{ var idx = Model.IndexOf(m); }
+                <div class="avatar" style="background:@colors[idx%colors.Length]">
+                  @(m.FullName.Length>0?m.FullName[0].ToString().ToUpper():"?")
+                </div>@m.FullName
+              </div>
+            </td>
+            <td><span class="badge badge-purple">@m.ProjectRole</span></td>
+            <td class="text-mono">@m.TaskCount</td>
+            <td><span class="badge badge-green">@m.DoneCount</span></td>
+            <td><span class="badge badge-blue">@m.InProgressCount</span></td>
+            <td class="text-mono" style="font-weight:600">@m.TotalPoints.ToString("0.#")</td>
+            <td class="text-mono">@(m.PointsByType.GetValueOrDefault("T01",0).ToString("0.#"))</td>
+            <td class="text-mono">@(m.PointsByType.GetValueOrDefault("T02",0).ToString("0.#"))</td>
+            <td class="text-mono">@(m.PointsByType.GetValueOrDefault("T03",0).ToString("0.#"))</td>
+            <td class="text-mono">@(m.PointsByType.GetValueOrDefault("T04",0).ToString("0.#"))</td>
+            <td style="min-width:100px">
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:@(m.ProgressPercent)%;background:var(--success)"></div>
+              </div>
+              <div style="font-size:10px;color:var(--text3);margin-top:2px">@m.ProgressPercent%</div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const wData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m=>new{m.FullName,m.DoneCount,m.InProgressCount,remaining=m.TaskCount-m.DoneCount-m.InProgressCount})));
+const colors = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(colors));
+new Chart(document.getElementById('workloadChart'), {
+  type:'bar',
+  data:{
+    labels: wData.map(m=>m.fullName),
+    datasets:[
+      {label:'เสร็จ',data:wData.map(m=>m.doneCount),backgroundColor:'rgba(34,197,94,.7)'},
+      {label:'กำลังทำ',data:wData.map(m=>m.inProgressCount),backgroundColor:'rgba(79,142,247,.7)'},
+      {label:'วางแผน',data:wData.map(m=>m.remaining),backgroundColor:'rgba(100,100,100,.3)'}
+    ]
+  },
+  options:{...chartDefaults(),scales:{...chartDefaults().scales,x:{...chartDefaults().scales.x,stacked:true},y:{...chartDefaults().scales.y,stacked:true}}}
+});
+</script>
+}

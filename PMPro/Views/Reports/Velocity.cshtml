@@ -1,0 +1,69 @@
+@model List<PMPro.ViewModels.BurndownPointVm>
+@{
+  ViewData["Title"] = "Velocity Chart";
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var avgVel = Model.Any() ? Model.Average(d => (double)d.ActPoint) : 0;
+  var best = Model.Any() ? (double)Model.Max(d => d.ActPoint) : 0;
+}
+
+<div class="grid-3" style="margin-bottom:16px">
+  <div class="stat-card blue">
+    <div class="stat-val">@avgVel.ToString("0.#")</div>
+    <div class="stat-label">Average Velocity (pts/sprint)</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-val">@best.ToString("0.#")</div>
+    <div class="stat-label">Best Sprint Velocity</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-val">@Model.Count</div>
+    <div class="stat-label">จำนวน Sprints ทั้งหมด</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title">🚀 Velocity Chart — @proj?.Name</div>
+  <canvas id="velocityChart" height="100"></canvas>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 ข้อมูล Velocity</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sprint</th><th>Estimated</th><th>Actual Done</th><th>Velocity</th><th>vs Avg</th></tr>
+      </thead>
+      <tbody>
+        @foreach(var d in Model) {
+          var vsAvg = (double)d.ActPoint - avgVel;
+          <tr>
+            <td class="text-mono">@d.Label</td>
+            <td>@d.EstPoint.ToString("0.#")</td>
+            <td>@d.ActPoint.ToString("0.#")</td>
+            <td><span class="badge @(d.ActPoint>=d.EstPoint?"badge-green":"badge-yellow")">@d.ActPoint.ToString("0.#") pts</span></td>
+            <td><span class="badge @(vsAvg>=0?"badge-green":"badge-red")">@(vsAvg>=0?"+":"")@vsAvg.ToString("0.#")</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const vel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(d=>new{d.Label,est=(double)d.EstPoint,act=(double)d.ActPoint})));
+const avg = @avgVel.ToString("0.##");
+new Chart(document.getElementById('velocityChart'), {
+  type:'bar',
+  data:{
+    labels: vel.map(d=>d.label),
+    datasets:[
+      {label:'Estimated',data:vel.map(d=>d.est),backgroundColor:'rgba(79,142,247,.4)',borderColor:'#4f8ef7',borderWidth:1},
+      {label:'Actual Done',data:vel.map(d=>d.act),backgroundColor:'rgba(0,212,170,.6)',borderColor:'#00d4aa',borderWidth:1},
+      {label:'Average',data:vel.map(()=>avg),type:'line',borderColor:'#ffc107',borderDash:[4,4],fill:false,pointRadius:0}
+    ]
+  },
+  options: chartDefaults()
+});
+</script>
+}

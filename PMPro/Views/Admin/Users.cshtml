@@ -1,0 +1,74 @@
+@* Admin/Users.cshtml *@
+@model List<PMPro.ViewModels.UserListVm>
+@{ ViewData["Title"] = "จัดการผู้ใช้"; }
+
+@section TopbarActions {
+  <a href="/Auth/Register" class="btn btn-outline btn-sm">➕ เพิ่มผู้ใช้</a>
+  <a href="/Admin/BulkRegister" class="btn btn-primary btn-sm">📋 Bulk Register</a>
+}
+
+<form method="get" style="margin-bottom:16px">
+  <div style="display:flex;gap:8px">
+    <input name="search" value="@ViewBag.Search" placeholder="🔍 ค้นหาชื่อ / Email / รหัส" style="width:280px">
+    <button type="submit" class="btn btn-outline btn-sm">ค้นหา</button>
+    <a href="/Admin/Users" class="btn btn-outline btn-sm">ล้าง</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">👤 ผู้ใช้ทั้งหมด (@Model.Count คน)</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ชื่อ</th><th>รหัส</th><th>Email</th><th>Role</th>
+          <th>โปรเจค</th><th>สถานะ</th><th>เข้าระบบล่าสุด</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var u in Model) {
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                @{ var initials = u.FullName.Length > 0 ? u.FullName[0].ToString().ToUpper() : "?"; }
+                @{ var colors = new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107"}; }
+                @{ var ci = Math.Abs(u.Id.GetHashCode()) % colors.Length; }
+                <div class="avatar" style="background:@colors[ci]">@initials</div>
+                <span style="font-weight:500">@u.FullName</span>
+              </div>
+            </td>
+            <td class="text-mono" style="font-size:12px">@(u.StudentId ?? "-")</td>
+            <td style="font-size:12px">@u.Email</td>
+            <td>
+              @foreach (var r in u.Roles) {
+                <span class="badge @(r=="SuperAdmin"?"badge-red":r=="PM"?"badge-blue":"badge-gray")" style="margin-right:3px">@r</span>
+              }
+            </td>
+            <td class="text-mono">@u.ProjectCount</td>
+            <td>
+              @if (u.IsActive) { <span class="badge badge-green">Active</span> }
+              else { <span class="badge badge-red">Inactive</span> }
+            </td>
+            <td style="font-size:12px;color:var(--text2)">
+              @(u.LastLogin.HasValue ? u.LastLogin.Value.ToLocalTime().ToString("dd/MM/yy HH:mm") : "ยังไม่เคย")
+            </td>
+            <td>
+              <div style="display:flex;gap:4px">
+                <a href="/Admin/EditUser/@u.Id" class="btn btn-xs btn-outline">✏️</a>
+                <form method="post" action="/Admin/ToggleUserActive" style="display:inline">
+                  @Html.AntiForgeryToken()
+                  <input type="hidden" name="id" value="@u.Id">
+                  <button type="submit" class="btn btn-xs @(u.IsActive?"btn-warning":"btn-success")" title="@(u.IsActive?"ระงับ":"เปิดใช้งาน")">
+                    @(u.IsActive ? "🔒" : "🔓")
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

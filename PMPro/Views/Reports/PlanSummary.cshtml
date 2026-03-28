@@ -1,0 +1,138 @@
+@{
+  Layout = null;
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var tasks = ViewBag.Tasks as List<PMPro.Models.ProjectTask> ?? new();
+  var stats = ViewBag.Stats as PMPro.ViewModels.TaskStatsVm ?? new();
+  var workload = ViewBag.Workload as List<PMPro.ViewModels.WorkloadVm> ?? new();
+  var sprints = ViewBag.Sprints as List<PMPro.ViewModels.SprintSummaryVm> ?? new();
+  var cycle = ViewBag.SelectedCycle;
+}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>Plan Summary — @proj?.Name</title>
+  <style>
+    body{font-family:'Sarabun',sans-serif;background:#fff;color:#1a2035;margin:0;padding:20px;font-size:13px;}
+    .header{background:linear-gradient(135deg,#1e2535,#252d3d);color:#fff;padding:24px 28px;border-radius:10px;margin-bottom:20px;}
+    .header h1{font-size:22px;font-weight:700;margin:0 0 4px}
+    .header p{font-size:12px;opacity:.7;margin:0}
+    .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+    .stat-box{border:1px solid #dde4f4;border-radius:8px;padding:14px;text-align:center;}
+    .stat-box .val{font-size:24px;font-weight:700;color:#4f8ef7;}
+    .stat-box .lbl{font-size:11px;color:#8892a4;margin-top:4px;}
+    h2{font-size:14px;font-weight:700;border-bottom:2px solid #4f8ef7;padding-bottom:6px;margin:20px 0 12px;color:#1e2535;}
+    table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:20px;}
+    th{background:#f0f4ff;color:#4a5568;font-weight:600;padding:7px 10px;text-align:left;border:1px solid #d0d9ee;}
+    td{padding:6px 10px;border:1px solid #d0d9ee;vertical-align:middle;}
+    tr:nth-child(even) td{background:#f9faff;}
+    .badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+    .badge-green{background:#dcfce7;color:#15803d;}
+    .badge-blue{background:#dbeafe;color:#1d4ed8;}
+    .badge-yellow{background:#fef9c3;color:#854d0e;}
+    .badge-red{background:#fee2e2;color:#991b1b;}
+    .badge-gray{background:#f3f4f6;color:#6b7280;}
+    .progress{height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;}
+    .progress-fill{height:100%;border-radius:3px;background:#4f8ef7;}
+    .footer{text-align:center;font-size:10px;color:#9ca3af;margin-top:30px;padding-top:16px;border-top:1px solid #e5e7eb;}
+    @@media print {
+      body{padding:0;}
+      .no-print{display:none;}
+      @@page{margin:1.5cm;}
+    }
+  </style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:16px;display:flex;gap:8px">
+  <button onclick="window.print()" style="padding:8px 20px;background:#4f8ef7;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px">🖨️ พิมพ์ / Export PDF</button>
+  <button onclick="window.close()" style="padding:8px 16px;background:#f3f4f6;border:1px solid #dde4f4;border-radius:6px;cursor:pointer;font-size:13px">✕ ปิด</button>
+</div>
+
+<div class="header">
+  <h1>📄 Plan Summary Report</h1>
+  <p>โปรเจค: @proj?.Name &nbsp;·&nbsp;
+    @if(cycle != null){<text>Cycle @cycle &nbsp;·&nbsp;</text>}
+    สร้างเมื่อ: @ViewBag.GeneratedAt &nbsp;·&nbsp; โดย: @ViewBag.GeneratedBy
+  </p>
+</div>
+
+<div class="stat-row">
+  <div class="stat-box"><div class="val">@stats.Total</div><div class="lbl">งานทั้งหมด</div></div>
+  <div class="stat-box"><div class="val" style="color:#22c55e">@stats.Done</div><div class="lbl">เสร็จแล้ว (@stats.ProgressPercent%)</div></div>
+  <div class="stat-box"><div class="val" style="color:#f59e0b">@stats.InProgress</div><div class="lbl">กำลังดำเนินการ</div></div>
+  <div class="stat-box"><div class="val" style="color:#7c5cfc">@stats.TotalEstPoint.ToString("0.#")</div><div class="lbl">Estimated Points</div></div>
+</div>
+
+<h2>📅 Sprint Summary</h2>
+<table>
+  <thead><tr><th>Sprint</th><th>Est. Points</th><th>Actual Done</th><th>งานทั้งหมด</th><th>เสร็จ</th><th>Progress</th></tr></thead>
+  <tbody>
+    @foreach(var s in sprints){
+      <tr>
+        <td>@s.Label</td>
+        <td>@s.EstPoint.ToString("0.#")</td>
+        <td>@s.ActPoint.ToString("0.#")</td>
+        <td>@s.TaskCount</td>
+        <td>@s.DoneCount</td>
+        <td>
+          <div class="progress"><div class="progress-fill" style="width:@s.ProgressPercent%"></div></div>
+          <span style="font-size:10px;color:#6b7280">@s.ProgressPercent%</span>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<h2>✅ รายการงานทั้งหมด</h2>
+<table>
+  <thead>
+    <tr><th>Task Code</th><th>ชื่องาน</th><th>Type</th><th>C/S</th><th>ผู้รับผิดชอบ</th><th>Priority</th><th>Est.Pts</th><th>Act.Pts</th><th>สถานะ</th></tr>
+  </thead>
+  <tbody>
+    @foreach(var t in tasks){
+      var statusCls = t.Status switch{"done_ontime"=>"badge-green","inprogress"=>"badge-blue","done_late"=>"badge-yellow","rework"=>"badge-red",_=>"badge-gray"};
+      var statusLbl = t.Status switch{"planned"=>"อยู่ในแผน","inprogress"=>"กำลังทำ","done_ontime"=>"เสร็จตรงเวลา","done_late"=>"เสร็จล่าช้า","rework"=>"ปรับแก้","cancelled"=>"ยกเลิก",_=>t.Status};
+      var prioLbl = t.Priority switch{"high"=>"สูง","mid"=>"กลาง","low"=>"ต่ำ",_=>t.Priority};
+      <tr>
+        <td style="font-family:monospace;font-size:10px">@(t.TaskCode??"-")</td>
+        <td>@t.Name</td>
+        <td><span class="badge badge-gray">@t.TaskType</span></td>
+        <td style="font-family:monospace;font-size:10px">C@(t.CycleNumber)-S@(t.SprintNumber)</td>
+        <td>@(t.AssignedUser?.FullName??"-")</td>
+        <td>@prioLbl</td>
+        <td style="font-family:monospace">@t.EstimatedPoint</td>
+        <td style="font-family:monospace">@(t.ActualPoint?.ToString()?? "-")</td>
+        <td><span class="badge @statusCls">@statusLbl</span></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<h2>⚖️ Workload สมาชิกทีม</h2>
+<table>
+  <thead>
+    <tr><th>ชื่อ</th><th>Role</th><th>งานทั้งหมด</th><th>เสร็จ</th><th>กำลังทำ</th><th>Points</th><th>Progress</th></tr>
+  </thead>
+  <tbody>
+    @foreach(var m in workload){
+      <tr>
+        <td>@m.FullName</td>
+        <td>@m.ProjectRole</td>
+        <td>@m.TaskCount</td>
+        <td><span class="badge badge-green">@m.DoneCount</span></td>
+        <td><span class="badge badge-blue">@m.InProgressCount</span></td>
+        <td style="font-family:monospace;font-weight:600">@m.TotalPoints.ToString("0.#")</td>
+        <td>
+          <div class="progress"><div class="progress-fill" style="width:@m.ProgressPercent%;background:#22c55e"></div></div>
+          @m.ProgressPercent%
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<div class="footer">
+  PM Pro — Plan Summary Report · @proj?.Name · สร้างเมื่อ @ViewBag.GeneratedAt · โดย @ViewBag.GeneratedBy
+</div>
+</body>
+</html>

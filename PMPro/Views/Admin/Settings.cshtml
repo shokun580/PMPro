@@ -1,0 +1,31 @@
+@{ ViewData["Title"] = "ตั้งค่าระบบ"; }
+
+<div class="section-title">⚙️ ตั้งค่าระบบ</div>
+<div class="section-sub">System Settings</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">ℹ️ ข้อมูลระบบ</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      @foreach(var item in new[]{
+        ("เวอร์ชัน","PM Pro v1.0.0"),
+        ("Framework","ASP.NET Core 8"),
+        ("Database","MySQL 8"),
+        ("Environment", System.Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production")
+      }) {
+        <div style="display:flex;justify-content:space-between;padding:8px;background:var(--bg2);border-radius:8px">
+          <span style="color:var(--text2)">@item.Item1</span>
+          <span class="badge badge-blue">@item.Item2</span>
+        </div>
+      }
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🔗 Quick Links</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a href="/Admin/Users" class="btn btn-outline">👤 จัดการผู้ใช้</a>
+      <a href="/Admin/Roles" class="btn btn-outline">🔑 จัดการ Roles</a>
+      <a href="/Admin/BulkRegister" class="btn btn-outline">📋 Bulk Register</a>
+    </div>
+  </div>
+</div>

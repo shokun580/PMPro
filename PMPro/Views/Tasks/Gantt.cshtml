@@ -1,0 +1,96 @@
+@{
+  ViewData["Title"] = "Gantt Chart";
+  var tasks = ViewBag.Tasks as List<PMPro.Models.ProjectTask> ?? new();
+  var proj = ViewBag.Project as PMPro.Models.Project;
+
+  var typeColors = new Dictionary<string,string>{
+    {"T01","#4f8ef7"},{"T02","#7c5cfc"},{"T03","#00d4aa"},
+    {"T04","#ff6b6b"},{"T05","#ffc107"},{"T06","#22c55e"},{"T07","#f97316"}
+  };
+  var cellW = 32;
+  var taskColW = 220;
+  DateTime? minDate = tasks.Any() ? tasks.Min(t => t.PlannedStartDate) : null;
+  DateTime? maxDate = tasks.Any() ? tasks.Max(t => t.PlannedEndDate) : null;
+  int totalDays = (minDate.HasValue && maxDate.HasValue) ? (int)(maxDate.Value - minDate.Value).TotalDays + 2 : 0;
+}
+
+@section TopbarActions {
+  <a href="/Tasks/Create?projectId=@proj?.Id" class="btn btn-primary btn-sm">➕ เพิ่มงาน</a>
+}
+
+<!-- Cycle filter -->
+<form method="get" style="display:flex;gap:8px;margin-bottom:16px">
+  <input type="hidden" name="projectId" value="@proj?.Id">
+  <select name="cycle" style="width:130px">
+    <option value="">ทุก Cycle</option>
+    @for(int c=1;c<=(proj?.TotalCycles??3);c++)
+    { <option value="@c" selected="@(ViewBag.SelectedCycle?.ToString()==c.ToString())">Cycle @c</option> }
+  </select>
+  <button type="submit" class="btn btn-outline btn-sm">🔍 Filter</button>
+</form>
+
+@if (!tasks.Any()) {
+  <div class="empty-state">
+    <div class="icon">📅</div>
+    <h3>ยังไม่มีข้อมูล Gantt</h3>
+    <p>เพิ่มงานพร้อมกำหนดวันเริ่มและวันสิ้นสุด</p>
+  </div>
+} else {
+  <div class="card">
+    <div class="card-title">📅 Gantt Chart — @proj?.Name</div>
+    <!-- Legend -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      @foreach(var kv in typeColors) {
+        <div style="display:flex;align-items:center;gap:4px">
+          <div style="width:12px;height:12px;border-radius:2px;background:@kv.Value"></div>
+          <span style="font-size:11px;color:var(--text2)">@kv.Key</span>
+        </div>
+      }
+    </div>
+    <div style="overflow-x:auto">
+      <div style="min-width:@(taskColW + totalDays * cellW)px">
+        <!-- Header row -->
+        <div style="display:flex;border-bottom:2px solid var(--border)">
+          <div style="min-width:@(taskColW)px;padding:6px 12px;font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase">งาน / Task</div>
+          <div style="flex:1;display:flex">
+            @if(minDate.HasValue){
+              @for(int i=0;i<totalDays;i+=7){
+                var d = minDate.Value.AddDays(i);
+                <div style="min-width:@(cellW*7)px;font-size:10px;color:var(--text3);padding:6px 4px;border-left:1px solid var(--border)">
+                  @d.ToString("dd/MM")
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- Task rows -->
+        @foreach(var t in tasks){
+          if(!t.PlannedStartDate.HasValue || !t.PlannedEndDate.HasValue || !minDate.HasValue) continue;
+          var startOff = (int)(t.PlannedStartDate.Value - minDate.Value).TotalDays;
+          var dur = Math.Max(1,(int)(t.PlannedEndDate.Value - t.PlannedStartDate.Value).TotalDays + 1);
+          var color = typeColors.GetValueOrDefault(t.TaskType, "#4f8ef7");
+          var progress = t.Status switch{"done_ontime"=>100,"done_late"=>100,"inprogress"=>50,"rework"=>80,_=>0};
+          <div class="gantt-row">
+            <div class="gantt-task-name" style="min-width:@(taskColW)px" title="@t.Name">
+              @if(!string.IsNullOrEmpty(t.TaskCode)){
+                <span style="font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace">@t.TaskCode </span>
+              }
+              @t.Name
+            </div>
+            <div class="gantt-bar-area" style="min-width:@(totalDays*cellW)px">
+              <!-- Background bar (planned) -->
+              <div class="gantt-bar" style="left:@(startOff*cellW)px;width:@(dur*cellW-2)px;background:@color+33;border:1px solid @color">
+                @if(dur > 3){<span>@t.Name</span>}
+              </div>
+              <!-- Progress fill -->
+              @if(progress > 0){
+                <div style="position:absolute;left:@(startOff*cellW)px;width:@(dur*cellW*progress/100-2)px;height:18px;border-radius:9px;background:@color;opacity:.8;pointer-events:none"></div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

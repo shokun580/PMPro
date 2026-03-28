@@ -1,0 +1,67 @@
+@* Reports/Burndown.cshtml *@
+@model List<PMPro.ViewModels.BurndownPointVm>
+@{
+  ViewData["Title"] = "Burndown Chart";
+  var proj = ViewBag.Project as PMPro.Models.Project;
+}
+
+<div class="grid-3" style="margin-bottom:16px">
+  <div class="stat-card blue">
+    <div class="stat-val">@Model.FirstOrDefault()?.Remaining.ToString("0.#")</div>
+    <div class="stat-label">จุดเริ่มต้น Total Points</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-val">@Model.LastOrDefault()?.ActPoint.ToString("0.#")</div>
+    <div class="stat-label">Actual Done (Sprint สุดท้าย)</div>
+  </div>
+  <div class="stat-card @(Model.LastOrDefault()?.Remaining > 0 ? "red" : "green")">
+    <div class="stat-val">@Model.LastOrDefault()?.Remaining.ToString("0.#")</div>
+    <div class="stat-label">Points คงเหลือ</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title">📉 Burndown Chart — @proj?.Name</div>
+  <canvas id="burndownChart" height="100"></canvas>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 ข้อมูล Sprint</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sprint</th><th>Est. Points</th><th>Actual Done</th><th>Remaining</th><th>Ideal</th><th>ส่วนต่าง</th></tr>
+      </thead>
+      <tbody>
+        @foreach(var d in Model) {
+          var diff = d.Remaining - d.Ideal;
+          <tr>
+            <td class="text-mono">@d.Label</td>
+            <td>@d.EstPoint.ToString("0.#")</td>
+            <td>@d.ActPoint.ToString("0.#")</td>
+            <td><span class="badge @(d.Remaining<=d.Ideal?"badge-green":"badge-red")">@d.Remaining.ToString("0.#")</span></td>
+            <td class="text-mono">@d.Ideal.ToString("0.#")</td>
+            <td><span class="badge @(diff<=0?"badge-green":"badge-red")">@(diff>0?"+":""  )@diff.ToString("0.#")</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+const bd = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(d=>new{d.Label,d.Remaining,d.Ideal})));
+new Chart(document.getElementById('burndownChart'), {
+  type:'line',
+  data:{
+    labels: bd.map(d=>d.label),
+    datasets:[
+      {label:'Remaining Points',data:bd.map(d=>d.remaining),borderColor:'#ff6b6b',backgroundColor:'rgba(255,107,107,.1)',fill:true,tension:.3,pointRadius:5,pointBackgroundColor:'#ff6b6b'},
+      {label:'Ideal Burndown',data:bd.map(d=>d.ideal),borderColor:'#4f8ef7',borderDash:[6,3],fill:false,tension:0,pointRadius:3}
+    ]
+  },
+  options: chartDefaults()
+});
+</script>
+}

@@ -1,0 +1,70 @@
+@model List<PMPro.ViewModels.RolePermissionVm>
+@{ ViewData["Title"] = "จัดการ Role & Permissions"; }
+
+@Html.AntiForgeryToken()
+
+<div class="section-title">🔑 Role & Menu Permissions</div>
+<div class="section-sub">กำหนดสิทธิ์การเข้าถึงเมนูสำหรับแต่ละ Role</div>
+
+<div class="tabs" id="roleTabs">
+  @for(int i=0; i<Model.Count; i++) {
+    <div class="tab @(i==0?"active":"")" onclick="switchRole(this,'@Model[i].RoleId')">@Model[i].RoleName</div>
+  }
+</div>
+
+@foreach (var role in Model) {
+  <div class="role-panel card" id="panel-@role.RoleId" style="@(Model.IndexOf(role)!=0?"display:none":"")">
+    <div class="card-header">
+      <div class="card-title">🔑 @role.RoleName — Permissions</div>
+      <button class="btn btn-primary btn-sm" onclick="saveRolePermissions('@role.RoleId')">💾 บันทึก</button>
+    </div>
+    <div class="table-wrap">
+      <table class="perm-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;min-width:180px">เมนู</th>
+            <th>👁️ ดู</th>
+            <th>➕ สร้าง</th>
+            <th>✏️ แก้ไข</th>
+            <th>🗑️ ลบ</th>
+            <th>📥 Export</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var row in role.Rows) {
+            <tr data-role="@role.RoleId" data-menu-id="@row.MenuItemId">
+              <td style="text-align:left">
+                <span>@row.MenuIcon</span> @row.MenuName
+                <span style="font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace">[@row.MenuKey]</span>
+              </td>
+              <td><input type="checkbox" class="perm-view" @(row.CanView?"checked":"")></td>
+              <td><input type="checkbox" class="perm-create" @(row.CanCreate?"checked":"")></td>
+              <td><input type="checkbox" class="perm-edit" @(row.CanEdit?"checked":"")></td>
+              <td><input type="checkbox" class="perm-delete" @(row.CanDelete?"checked":"")></td>
+              <td><input type="checkbox" class="perm-export" @(row.CanExport?"checked":"")></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick="checkAll('@role.RoleId',true)">✅ เลือกทั้งหมด</button>
+      <button class="btn btn-outline btn-sm" onclick="checkAll('@role.RoleId',false)">❌ ยกเลิกทั้งหมด</button>
+      <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="saveRolePermissions('@role.RoleId')">💾 บันทึก @role.RoleName</button>
+    </div>
+  </div>
+}
+
+@section Scripts {
+<script>
+function switchRole(el, roleId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.role-panel').forEach(p => p.style.display = 'none');
+  el.classList.add('active');
+  document.getElementById('panel-' + roleId).style.display = '';
+}
+function checkAll(roleId, val) {
+  document.querySelectorAll(`[data-role="${roleId}"] input[type="checkbox"]`).forEach(cb => cb.checked = val);
+}
+</script>
+}

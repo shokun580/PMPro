@@ -1,0 +1,59 @@
+@* Auth/Register.cshtml *@
+@model PMPro.ViewModels.RegisterVm
+@{ ViewData["Title"] = "เพิ่มผู้ใช้ใหม่"; }
+
+@section TopbarActions {
+  <a href="/Admin/Users" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div style="max-width:560px;margin:0 auto">
+  <form method="post">
+    @Html.AntiForgeryToken()
+    <div class="card">
+      <div class="card-title">👤 สร้างผู้ใช้ใหม่</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="FullName">ชื่อ-นามสกุล *</label>
+          <input asp-for="FullName" placeholder="เช่น สมชาย ใจดี">
+          <span asp-validation-for="FullName" class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label asp-for="StudentId">รหัสนักศึกษา</label>
+          <input asp-for="StudentId" placeholder="เช่น 66160107">
+        </div>
+      </div>
+      <div class="form-group">
+        <label asp-for="Email">Email *</label>
+        <input asp-for="Email" type="email" placeholder="user@example.com">
+        <span asp-validation-for="Email" class="field-error"></span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="Password">รหัสผ่าน *</label>
+          <input asp-for="Password" type="password" placeholder="อย่างน้อย 6 ตัวอักษร">
+          <span asp-validation-for="Password" class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label asp-for="ConfirmPassword">ยืนยันรหัสผ่าน *</label>
+          <input asp-for="ConfirmPassword" type="password">
+          <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label asp-for="Role">Role</label>
+        <select asp-for="Role">
+          <option value="Member">Member</option>
+          <option value="Dev">Dev - Developer</option>
+          <option value="QA">QA - QA Engineer</option>
+          <option value="PM">PM - Project Manager</option>
+          <option value="TL">TL - Team Lead</option>
+          <option value="SuperAdmin">SuperAdmin</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="btn btn-primary">✓ สร้างผู้ใช้</button>
+        <a href="/Admin/BulkRegister" class="btn btn-outline">📋 Bulk Register</a>
+      </div>
+    </div>
+  </form>
+</div>

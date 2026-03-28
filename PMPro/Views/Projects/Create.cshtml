@@ -1,0 +1,61 @@
+@* Projects/Create.cshtml & Edit.cshtml *@
+@model PMPro.ViewModels.ProjectFormVm
+@{ ViewData["Title"] = Model.Id == 0 ? "สร้างโปรเจคใหม่" : "แก้ไขโปรเจค"; }
+
+@section TopbarActions {
+  <a href="/Projects" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div style="max-width:640px;margin:0 auto">
+  <form method="post" action="@(Model.Id==0?"/Projects/Create":$"/Projects/Edit/{Model.Id}")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id">
+
+    <div class="card">
+      <div class="card-title">📁 @(Model.Id==0?"สร้างโปรเจคใหม่":"แก้ไขโปรเจค")</div>
+      <div class="form-group">
+        <label asp-for="Name">ชื่อโปรเจค *</label>
+        <input asp-for="Name" placeholder="เช่น Work Request System (WRS)">
+        <span asp-validation-for="Name" class="field-error"></span>
+      </div>
+      <div class="form-group">
+        <label asp-for="Description">คำอธิบาย</label>
+        <textarea asp-for="Description" placeholder="รายละเอียดโปรเจค..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="TotalCycles">จำนวน Cycle</label>
+          <input asp-for="TotalCycles" type="number" min="1" max="10">
+          <span asp-validation-for="TotalCycles" class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label asp-for="SprintsPerCycle">Sprint ต่อ Cycle</label>
+          <input asp-for="SprintsPerCycle" type="number" min="1" max="20">
+          <span asp-validation-for="SprintsPerCycle" class="field-error"></span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="SprintDurationDays">Sprint Duration (วัน)</label>
+          <input asp-for="SprintDurationDays" type="number" min="1" max="30">
+        </div>
+        <div class="form-group">
+          <label asp-for="PointScale">Point Scale</label>
+          <select asp-for="PointScale">
+            <option value="fibonacci">Fibonacci (1,2,3,5,8,13,21)</option>
+            <option value="tshirt">T-Shirt (XS,S,M,L,XL)</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label asp-for="StartDate">วันเริ่มโปรเจค</label>
+        <input asp-for="StartDate" type="date">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button type="submit" class="btn btn-primary">✓ @(Model.Id==0?"สร้างโปรเจค":"บันทึก")</button>
+        <a href="/Projects" class="btn btn-outline">ยกเลิก</a>
+      </div>
+    </div>
+  </form>
+</div>

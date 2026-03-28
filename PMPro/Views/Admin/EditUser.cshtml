@@ -1,0 +1,55 @@
+@* Admin/EditUser.cshtml *@
+@model PMPro.ViewModels.EditUserVm
+@{ ViewData["Title"] = "แก้ไขผู้ใช้"; }
+
+@section TopbarActions {
+  <a href="/Admin/Users" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div style="max-width:560px;margin:0 auto">
+  <form method="post" action="/Admin/EditUser">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id">
+    <div class="card">
+      <div class="card-title">👤 แก้ไขผู้ใช้</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="FullName">ชื่อ-นามสกุล *</label>
+          <input asp-for="FullName">
+          <span asp-validation-for="FullName" class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label asp-for="StudentId">รหัสนักศึกษา</label>
+          <input asp-for="StudentId" placeholder="เช่น 66160107">
+        </div>
+      </div>
+      <div class="form-group">
+        <label asp-for="Email">Email *</label>
+        <input asp-for="Email" type="email">
+        <span asp-validation-for="Email" class="field-error"></span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="SelectedRole">Role</label>
+          <select asp-for="SelectedRole">
+            @if(ViewBag.AllRoles is List<string> roles){
+              @foreach(var r in roles){ <option value="@r">@r</option> }
+            }
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:22px">
+          <input asp-for="IsActive" type="checkbox" style="width:auto">
+          <label asp-for="IsActive" style="text-transform:none;font-size:14px;margin:0">Active</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label asp-for="NewPassword">รหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label>
+        <input asp-for="NewPassword" type="password" placeholder="ปล่อยว่างเพื่อคงรหัสผ่านเดิม">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="btn btn-primary">✓ บันทึก</button>
+        <a href="/Admin/Users" class="btn btn-outline">ยกเลิก</a>
+      </div>
+    </div>
+  </form>
+</div>

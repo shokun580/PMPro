@@ -1,0 +1,128 @@
+@* Tasks/Index.cshtml *@
+@{
+  ViewData["Title"] = "รายการงาน";
+  var tasks = ViewBag.Tasks as List<PMPro.Models.ProjectTask> ?? new();
+  var filter = ViewBag.Filter as PMPro.ViewModels.TaskFilterVm ?? new();
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var members = ViewBag.Members as List<PMPro.Models.ProjectMember> ?? new();
+  var perm = ViewBag.Permission as PMPro.Models.RoleMenuPermission;
+  var totalPages = (int)(ViewBag.TotalPages ?? 1);
+}
+
+@section TopbarActions {
+  @if (perm?.CanExport == true) {
+    <a href="/Reports/ExportTasks?projectId=@filter.ProjectId" class="btn btn-outline btn-sm">📥 Export Excel</a>
+  }
+  @if (perm?.CanCreate == true) {
+    <a href="/Tasks/Create?projectId=@filter.ProjectId" class="btn btn-primary btn-sm">➕ เพิ่มงาน</a>
+  }
+}
+
+<form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-end">
+  <input type="hidden" name="ProjectId" value="@filter.ProjectId">
+  <div class="form-group" style="margin:0">
+    <input name="Search" value="@filter.Search" placeholder="🔍 ค้นหางาน / Task ID" style="width:200px">
+  </div>
+  <select name="Type" style="width:140px">
+    <option value="">ทุกประเภท</option>
+    @foreach(var t in new[]{("T01","วางแผน"),("T02","พัฒนา"),("T03","ทดสอบ"),("T04","เอกสาร"),("T05","ออกแบบ"),("T06","ประชุม"),("T07","อื่นๆ")})
+    { <option value="@t.Item1" selected="@(filter.Type==t.Item1)">@t.Item1 - @t.Item2</option> }
+  </select>
+  <select name="Status" style="width:160px">
+    <option value="">ทุกสถานะ</option>
+    @foreach(var s in new[]{("planned","อยู่ในแผน"),("inprogress","กำลังทำ"),("done_ontime","เสร็จตรงเวลา"),("done_late","เสร็จล่าช้า"),("rework","ปรับแก้"),("cancelled","ยกเลิก")})
+    { <option value="@s.Item1" selected="@(filter.Status==s.Item1)">@s.Item2</option> }
+  </select>
+  <select name="Cycle" style="width:110px">
+    <option value="">ทุก Cycle</option>
+    @for(int c=1;c<=(proj?.TotalCycles??3);c++)
+    { <option value="@c" selected="@(filter.Cycle==c)">Cycle @c</option> }
+  </select>
+  <select name="AssignedUserId" style="width:140px">
+    <option value="">ทุกสมาชิก</option>
+    @foreach(var m in members) { <option value="@m.UserId" selected="@(filter.AssignedUserId==m.UserId)">@m.User.FullName</option> }
+  </select>
+  <button type="submit" class="btn btn-outline btn-sm">🔍 ค้นหา</button>
+  <a href="/Tasks?projectId=@filter.ProjectId" class="btn btn-outline btn-sm">✕ ล้าง</a>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    @if (!tasks.Any()) {
+      <div class="empty-state" style="padding:40px">
+        <div class="icon">📋</div><h3>ยังไม่มีงาน</h3>
+        <p>กด "เพิ่มงาน" เพื่อเริ่มต้น</p>
+      </div>
+    } else {
+      <table>
+        <thead>
+          <tr>
+            <th>Task Code</th><th>ชื่องาน</th><th>Type</th>
+            <th>C/S</th><th>Assignee</th><th>Priority</th>
+            <th>Est.Pts</th><th>Act.Pts</th><th>สถานะ</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var t in tasks) {
+            <tr>
+              <td class="text-mono" style="font-size:11px">@(t.TaskCode ?? "-")</td>
+              <td>
+                <div style="font-weight:500">@t.Name</div>
+                @if (!string.IsNullOrEmpty(t.Description)) {
+                  <div style="font-size:11px;color:var(--text3)">@(t.Description.Length > 50 ? t.Description[..50] + "..." : t.Description)</div>
+                }
+              </td>
+              <td><span class="badge badge-gray">@t.TaskType</span></td>
+              <td class="text-mono" style="font-size:12px">C@(t.CycleNumber)-S@(t.SprintNumber)</td>
+              <td>
+                @if (t.AssignedUser != null) {
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <div class="avatar" style="background:@GetAvatarColor(t.AssignedUserId);width:22px;height:22px;font-size:9px">@(t.AssignedUser.FullName.Length>0?t.AssignedUser.FullName[0].ToString().ToUpper():"?")</div>
+                    @t.AssignedUser.FullName
+                  </div>
+                } else { <span style="color:var(--text3)">-</span> }
+              </td>
+              <td><span class="@GetPriorityClass(t.Priority)">@GetPriorityLabel(t.Priority)</span></td>
+              <td class="text-mono">@t.EstimatedPoint</td>
+              <td class="text-mono">@(t.ActualPoint?.ToString() ?? "-")</td>
+              <td><span class="badge @GetStatusBadge(t.Status)">@GetStatusLabel(t.Status)</span></td>
+              <td>
+                <div style="display:flex;gap:4px">
+                  @if (perm?.CanEdit == true) {
+                    <a href="/Tasks/Edit/@t.Id" class="btn btn-xs btn-outline">✏️</a>
+                  }
+                  @if (perm?.CanDelete == true) {
+                    <form method="post" action="/Tasks/Delete/@t.Id" style="display:inline" onsubmit="return confirm('ลบงานนี้?')">
+                      @Html.AntiForgeryToken()
+                      <button type="submit" class="btn btn-xs btn-danger">🗑️</button>
+                    </form>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (totalPages > 1) {
+    <div style="display:flex;gap:4px;justify-content:center;margin-top:16px">
+      @for (int p = 1; p <= totalPages; p++) {
+        <a href="/Tasks?projectId=@filter.ProjectId&page=@p" class="btn btn-sm @(filter.Page==p?"btn-primary":"btn-outline")">@p</a>
+      }
+    </div>
+  }
+</div>
+
+@functions {
+  string GetAvatarColor(string? id) {
+    var colors = new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107","#22c55e","#f97316"};
+    int h=0; foreach(char c in id??"") h=(h*31+c)%colors.Length;
+    return colors[Math.Abs(h)];
+  }
+  string GetPriorityClass(string p) => p switch{"high"=>"priority-high","mid"=>"priority-mid","low"=>"priority-low",_=>""};
+  string GetPriorityLabel(string p) => p switch{"high"=>"สูง","mid"=>"กลาง","low"=>"ต่ำ",_=>p};
+  string GetStatusBadge(string s) => s switch{"planned"=>"badge-gray","inprogress"=>"badge-blue","done_ontime"=>"badge-green","done_late"=>"badge-yellow","rework"=>"badge-purple","cancelled"=>"badge-red",_=>"badge-gray"};
+  string GetStatusLabel(string s) => s switch{"planned"=>"อยู่ในแผน","inprogress"=>"กำลังทำ","done_ontime"=>"เสร็จ (ตรงเวลา)","done_late"=>"เสร็จ (ล่าช้า)","rework"=>"ปรับแก้","cancelled"=>"ยกเลิก",_=>s};
+}

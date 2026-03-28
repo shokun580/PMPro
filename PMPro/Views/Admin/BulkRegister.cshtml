@@ -1,0 +1,85 @@
+@model PMPro.ViewModels.BulkRegisterVm
+@{ ViewData["Title"] = "Bulk Register"; }
+
+@section TopbarActions {
+  <a href="/Admin/Users" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div class="grid-2">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">📋 Bulk Register ผู้ใช้</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px">
+        วางข้อมูล CSV ด้านล่าง (รูปแบบ: FullName, Email, Password, Role)<br>
+        Roles ที่ใช้ได้: <code>SuperAdmin, PM, TL, Dev, QA, Member</code>
+      </p>
+
+      <form method="post">
+        @Html.AntiForgeryToken()
+        <div class="form-group">
+          <label asp-for="CsvData">ข้อมูล CSV *</label>
+          <textarea asp-for="CsvData" rows="12" style="font-family:'IBM Plex Mono',monospace;font-size:12px" placeholder="FullName,Email,Password,Role&#10;สมชาย ใจดี,somchai@example.com,Pass@123,Dev&#10;สมหญิง ดีใจ,somying@example.com,Pass@123,QA"></textarea>
+        </div>
+
+        <div class="divider"></div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:12px">
+          ตัวเลือก: เพิ่มสมาชิกเข้าโปรเจคพร้อมกันเลย
+        </p>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="DefaultProjectId">เพิ่มเข้าโปรเจค (ไม่บังคับ)</label>
+            <select asp-for="DefaultProjectId">
+              <option value="">-- ไม่เพิ่มเข้าโปรเจค --</option>
+              @if (ViewBag.Projects is List<PMPro.Models.Project> projects) {
+                @foreach (var p in projects) {
+                  <option value="@p.Id">@p.Name</option>
+                }
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label asp-for="DefaultProjectRole">Project Role</label>
+            <select asp-for="DefaultProjectRole">
+              @foreach(var r in new[]{("TL","TL - Team Lead"),("PM","PM - Project Manager"),("PE","PE - Project Engineer"),("DE","DE - Developer"),("DM","DM - Dev Manager"),("QM","QM - QA Manager"),("QE","QE - QA Engineer"),("SM","SM - Scrum Master"),("SE","SE - Scrum Engineer")})
+              { <option value="@r.Item1">@r.Item2</option> }
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">🚀 Register ทั้งหมด</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 ตัวอย่าง CSV</div>
+      <pre style="background:var(--bg2);padding:14px;border-radius:8px;font-size:12px;color:var(--accent3);overflow-x:auto">FullName,Email,Password,Role
+สมชาย ใจดี,somchai@uni.ac.th,Pass@123,Dev
+สมหญิง มีสุข,somying@uni.ac.th,Pass@123,QA
+นายทดสอบ ระบบ,tester@uni.ac.th,Pass@123,PM
+66160107 อภินันท์,66160107@uni.ac.th,Pass@123,Dev</pre>
+    </div>
+  </div>
+
+  @if (Model.Results.Any()) {
+    <div class="card">
+      <div class="card-title">📊 ผลลัพธ์</div>
+      <div style="margin-bottom:12px">
+        <span class="badge badge-green">✅ สำเร็จ @Model.Results.Count(r=>r.Success) คน</span>
+        <span class="badge badge-red" style="margin-left:6px">❌ ผิดพลาด @Model.Results.Count(r=>!r.Success) คน</span>
+      </div>
+      <div style="max-height:500px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+        @foreach (var r in Model.Results) {
+          <div style="padding:8px 12px;border-radius:8px;background:@(r.Success?"rgba(34,197,94,.1)":"rgba(239,68,68,.1)");border:1px solid @(r.Success?"var(--success)":"var(--danger)");font-size:12px">
+            <div style="font-weight:600;color:@(r.Success?"var(--success)":"var(--danger)")">
+              @(r.Success ? "✅" : "❌") @r.FullName
+            </div>
+            <div style="color:var(--text2)">@r.Email · @r.Role</div>
+            @if (!string.IsNullOrEmpty(r.Error)) {
+              <div style="color:var(--danger);margin-top:2px">⚠️ @r.Error</div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

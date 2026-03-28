@@ -1,0 +1,96 @@
+@model PMPro.ViewModels.ProjectDetailVm
+@{ ViewData["Title"] = Model.Project.Name; }
+
+@section TopbarActions {
+  <a href="/Projects/Members/@Model.Project.Id" class="btn btn-outline btn-sm">👥 จัดการสมาชิก</a>
+  <a href="/Projects/Edit/@Model.Project.Id" class="btn btn-outline btn-sm">⚙️ ตั้งค่า</a>
+  <a href="/Tasks/Create?projectId=@Model.Project.Id" class="btn btn-primary btn-sm">➕ เพิ่มงาน</a>
+}
+
+<!-- Stats -->
+<div class="grid-4" style="margin-bottom:16px">
+  <div class="stat-card blue"><div class="stat-val">@Model.Stats.Total</div><div class="stat-label">งานทั้งหมด</div></div>
+  <div class="stat-card green"><div class="stat-val">@Model.Stats.Done</div><div class="stat-label">เสร็จแล้ว (@Model.Stats.ProgressPercent%)</div></div>
+  <div class="stat-card orange"><div class="stat-val">@Model.Stats.InProgress</div><div class="stat-label">กำลังทำ</div></div>
+  <div class="stat-card red"><div class="stat-val">@Model.Stats.Rework</div><div class="stat-label">ต้องปรับแก้</div></div>
+</div>
+
+<!-- Progress bar -->
+<div class="card" style="margin-bottom:16px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <span style="font-weight:600">Overall Progress</span>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:var(--accent)">@Model.Stats.ProgressPercent%</span>
+  </div>
+  <div class="progress-bar" style="height:10px">
+    <div class="progress-fill" style="width:@Model.Stats.ProgressPercent%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text3)">
+    <span>@Model.Stats.TotalEstPoint.ToString("0.#") Estimated pts</span>
+    <span>@Model.Stats.TotalActPoint.ToString("0.#") Actual pts</span>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Sprint summary -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📅 Sprint Summary</div>
+      <a href="/Reports/Burndown?projectId=@Model.Project.Id" class="btn btn-outline btn-xs">📉 Burndown</a>
+    </div>
+    @if(!Model.SprintSummaries.Any()){
+      <div class="empty-state" style="padding:20px"><p>ยังไม่มีข้อมูล</p></div>
+    } else {
+      <div style="max-height:320px;overflow-y:auto">
+        @foreach(var s in Model.SprintSummaries.TakeLast(9)){
+          <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+            <div style="width:70px;font-family:'IBM Plex Mono',monospace;font-size:12px;flex-shrink:0">@s.Label</div>
+            <div style="flex:1">
+              <div class="progress-bar" style="height:8px">
+                <div class="progress-fill" style="width:@s.ProgressPercent%;background:var(--accent3)"></div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--text2);width:80px;text-align:right">@s.DoneCount/@s.TaskCount (@s.ProgressPercent%)</div>
+            <div style="font-size:11px;color:var(--accent);width:50px;text-align:right;font-family:'IBM Plex Mono',monospace">@s.EstPoint.ToString("0.#")pts</div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Members -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">👥 สมาชิก (@Model.Members.Count คน)</div>
+      <a href="/Projects/Members/@Model.Project.Id" class="btn btn-outline btn-xs">จัดการ</a>
+    </div>
+    @{ var colors = new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107","#22c55e","#f97316"}; }
+    <div style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto">
+      @foreach(var (m,i) in Model.Members.Select((m,i)=>(m,i))){
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="avatar" style="background:@colors[i%colors.Length]">
+              @(m.FullName.Length>0?m.FullName[0].ToString().ToUpper():"?")
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:500">@m.FullName</div>
+              <div style="font-size:11px;color:var(--text3)">@m.Email</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <span class="badge badge-purple">@m.ProjectRole</span>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">@m.TaskCount งาน · @m.TotalPoints.ToString("0.#") pts</div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Quick links -->
+<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+  <a href="/Tasks?projectId=@Model.Project.Id" class="btn btn-outline">✅ รายการงาน</a>
+  <a href="/Tasks/Kanban?projectId=@Model.Project.Id" class="btn btn-outline">📋 Kanban</a>
+  <a href="/Tasks/Gantt?projectId=@Model.Project.Id" class="btn btn-outline">📅 Gantt</a>
+  <a href="/Reports/Workload?projectId=@Model.Project.Id" class="btn btn-outline">⚖️ Workload</a>
+  <a href="/Reports/PlanSummary?projectId=@Model.Project.Id" class="btn btn-primary" target="_blank">📄 Plan Summary PDF</a>
+</div>

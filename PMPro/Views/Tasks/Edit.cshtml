@@ -1,0 +1,211 @@
+@model PMPro.ViewModels.TaskFormVm
+@{
+  ViewData["Title"] = Model.Id == 0 ? "เพิ่มงานใหม่" : "แก้ไขงาน";
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var members = ViewBag.Members as List<PMPro.Models.ProjectMember> ?? new();
+  var logs = ViewBag.AuditLogs as List<PMPro.Models.TaskAuditLog> ?? new();
+  var isEdit = Model.Id != 0;
+}
+
+@section TopbarActions {
+  <a href="/Tasks?projectId=@Model.ProjectId" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div style="display:grid;grid-template-columns:1fr @(isEdit ? "300px" : "");gap:20px">
+  <div>
+    <form method="post" action="@(isEdit ? $"/Tasks/Edit/{Model.Id}" : "/Tasks/Create")">
+      @Html.AntiForgeryToken()
+      <input type="hidden" asp-for="Id">
+      <input type="hidden" asp-for="ProjectId">
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">📋 ข้อมูลงาน</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="Name">ชื่องาน *</label>
+            <input asp-for="Name" placeholder="เช่น UC-01 สร้างใบสั่งงาน">
+            <span asp-validation-for="Name" class="field-error"></span>
+          </div>
+          <div class="form-group">
+            <label asp-for="TaskCode">Task Code / ID</label>
+            <input asp-for="TaskCode" placeholder="เช่น PLN-RDM-01">
+          </div>
+        </div>
+        <div class="form-group">
+          <label asp-for="Description">รายละเอียด</label>
+          <textarea asp-for="Description" placeholder="อธิบายรายละเอียดงาน..."></textarea>
+        </div>
+        <div class="form-group">
+          <label asp-for="SubTask">Sub Task</label>
+          <input asp-for="SubTask" placeholder="งานย่อย (ถ้ามี)">
+        </div>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label asp-for="TaskType">ประเภทงาน</label>
+            <select asp-for="TaskType">
+              <option value="T01">T01 - การวางแผน</option>
+              <option value="T02">T02 - การพัฒนาระบบ</option>
+              <option value="T03">T03 - การทดสอบ</option>
+              <option value="T04">T04 - เอกสาร</option>
+              <option value="T05">T05 - การออกแบบ</option>
+              <option value="T06">T06 - ประชุม</option>
+              <option value="T07">T07 - อื่นๆ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label asp-for="Priority">ระดับความสำคัญ</label>
+            <select asp-for="Priority">
+              <option value="high">สูง 🔴</option>
+              <option value="mid">กลาง 🟡</option>
+              <option value="low">ต่ำ 🟢</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label asp-for="Status">สถานะ</label>
+            <select asp-for="Status">
+              <option value="planned">อยู่ในแผน</option>
+              <option value="inprogress">กำลังดำเนินการ</option>
+              <option value="done_ontime">เสร็จ (ตรงเวลา)</option>
+              <option value="done_late">เสร็จ (ล่าช้า)</option>
+              <option value="rework">มีงานที่ต้องปรับแก้</option>
+              <option value="cancelled">ยกเลิก</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">📅 แผนและเวลา</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="CycleNumber">Cycle</label>
+            <select asp-for="CycleNumber">
+              @for (int c = 1; c <= (proj?.TotalCycles ?? 3); c++) {
+                <option value="@c">Cycle @c</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label asp-for="SprintNumber">Sprint</label>
+            <select asp-for="SprintNumber">
+              @for (int s = 1; s <= (proj?.SprintsPerCycle ?? 9); s++) {
+                <option value="@s">Sprint @s</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="PlannedStartDate">วันเริ่มต้น (แผน)</label>
+            <input asp-for="PlannedStartDate" type="date">
+          </div>
+          <div class="form-group">
+            <label asp-for="PlannedEndDate">วันสิ้นสุด (แผน)</label>
+            <input asp-for="PlannedEndDate" type="date">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="ActualStartDate">วันเริ่มจริง</label>
+            <input asp-for="ActualStartDate" type="date">
+          </div>
+          <div class="form-group">
+            <label asp-for="ActualEndDate">วันเสร็จจริง</label>
+            <input asp-for="ActualEndDate" type="date">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="QaCheckDate">วันส่ง QA จริง</label>
+            <input asp-for="QaCheckDate" type="date">
+          </div>
+          <div class="form-group">
+            <label asp-for="PlannedQaCheckDate">วันส่ง QA (แผน)</label>
+            <input asp-for="PlannedQaCheckDate" type="date">
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">⚡ Points และการมอบหมาย</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="EstimatedPoint">Estimated Point *</label>
+            <input asp-for="EstimatedPoint" type="number" step="0.5" min="0" placeholder="0">
+            <span asp-validation-for="EstimatedPoint" class="field-error"></span>
+          </div>
+          <div class="form-group">
+            <label asp-for="ActualPoint">Actual Point</label>
+            <input asp-for="ActualPoint" type="number" step="0.5" min="0" placeholder="กรอกเมื่อเสร็จ">
+          </div>
+        </div>
+        <div class="form-group">
+          <label asp-for="AssignedUserId">มอบหมายให้ (Assign to)</label>
+          <select asp-for="AssignedUserId">
+            <option value="">-- ไม่ระบุ --</option>
+            @foreach (var m in members) {
+              <option value="@m.UserId">@m.User.FullName (@m.ProjectRole)</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label asp-for="RelatedTask">งานที่เกี่ยวข้อง</label>
+          <input asp-for="RelatedTask" placeholder="เช่น Task Code ที่เกี่ยวข้อง">
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🔧 การปรับแก้ (Rework)</div>
+        <div class="form-row">
+          <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:20px">
+            <input asp-for="HasRework" type="checkbox" style="width:auto">
+            <label asp-for="HasRework" style="text-transform:none;font-size:14px;margin:0">มีการปรับแก้</label>
+          </div>
+          <div class="form-group">
+            <label asp-for="ReworkCount">จำนวนครั้งที่แก้ไข</label>
+            <input asp-for="ReworkCount" type="number" min="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label asp-for="ReworkNote">หมายเหตุการแก้ไข</label>
+          <textarea asp-for="ReworkNote" placeholder="รายละเอียดการปรับแก้..."></textarea>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">📝 หมายเหตุ</div>
+        <div class="form-group">
+          <label asp-for="Note">หมายเหตุ</label>
+          <textarea asp-for="Note" placeholder="หมายเหตุเพิ่มเติม..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="btn btn-primary">✓ @(isEdit ? "บันทึกการแก้ไข" : "เพิ่มงาน")</button>
+        <a href="/Tasks?projectId=@Model.ProjectId" class="btn btn-outline">ยกเลิก</a>
+        @if (isEdit) {
+          <a href="/Tasks/Kanban?projectId=@Model.ProjectId" class="btn btn-outline" style="margin-left:auto">📋 ไปที่ Kanban</a>
+        }
+      </div>
+    </form>
+  </div>
+
+  @if (isEdit && logs.Any()) {
+    <div>
+      <div class="card">
+        <div class="card-title">🕓 Audit Log</div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto">
+          @foreach (var log in logs) {
+            <div style="padding:8px;background:var(--bg2);border-radius:8px;font-size:12px">
+              <div style="font-weight:600;color:var(--accent)">@log.Action</div>
+              @if (!string.IsNullOrEmpty(log.FieldChanged)) {
+                <div style="color:var(--text2)">@log.FieldChanged: <span style="color:var(--danger)">@(log.OldValue ?? "-")</span> → <span style="color:var(--success)">@log.NewValue</span></div>
+              }
+              <div style="color:var(--text3);margin-top:3px">@log.UserName · @log.ChangedAt.ToLocalTime().ToString("dd/MM/yy HH:mm")</div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

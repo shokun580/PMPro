@@ -1,0 +1,62 @@
+@{
+  ViewData["Title"] = "รายงาน";
+  var proj = ViewBag.Project as PMPro.Models.Project;
+}
+
+<div class="section-title">📄 รายงาน / Reports</div>
+<div class="section-sub">@proj?.Name — เลือกประเภทรายงาน</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">📄 Plan Summary Report</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">
+      รายงานสรุปแผนการทำงาน ประกอบด้วยภาพรวมโปรเจค, สถิติงาน, รายการงานแยก Sprint, Workload สมาชิก<br>
+      <span style="color:var(--accent3)">เปิดในแท็บใหม่และสามารถพิมพ์เป็น PDF ได้ผ่าน Browser</span>
+    </p>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>เลือก Cycle</label>
+      <select id="reportCycle" style="width:160px">
+        <option value="">ทุก Cycle</option>
+        @for (int c = 1; c <= (proj?.TotalCycles ?? 3); c++) {
+          <option value="@c">Cycle @c</option>
+        }
+      </select>
+    </div>
+    <a id="pdfBtn" href="/Reports/PlanSummary?projectId=@proj?.Id" target="_blank" class="btn btn-primary">
+      🖨️ เปิด Plan Summary (พิมพ์เป็น PDF)
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Export Excel</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">
+      Export รายการงานทั้งหมดพร้อม Workload summary ออกเป็นไฟล์ .xlsx
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a href="/Reports/ExportTasks?projectId=@proj?.Id" class="btn btn-success">📥 Export Tasks (.xlsx)</a>
+      <a href="/Reports/Workload?projectId=@proj?.Id" class="btn btn-outline">⚖️ ดู Workload</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📉 Burndown Chart</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">ดูความคืบหน้าของงานเทียบกับแผน</p>
+    <a href="/Reports/Burndown?projectId=@proj?.Id" class="btn btn-outline">📉 ไปที่ Burndown Chart</a>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🚀 Velocity Chart</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">วิเคราะห์ความเร็วของทีมแต่ละ Sprint</p>
+    <a href="/Reports/Velocity?projectId=@proj?.Id" class="btn btn-outline">🚀 ไปที่ Velocity Chart</a>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  document.getElementById('reportCycle').addEventListener('change', function() {
+    const cycle = this.value;
+    const base = '/Reports/PlanSummary?projectId=@proj?.Id';
+    document.getElementById('pdfBtn').href = base + (cycle ? '&cycle=' + cycle : '');
+  });
+</script>
+}

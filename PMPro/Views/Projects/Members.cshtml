@@ -1,0 +1,76 @@
+@model PMPro.Models.Project
+@{
+  ViewData["Title"] = "จัดการสมาชิก";
+  var isSA = ViewBag.IsSuperAdmin as bool? ?? false;
+  var available = new List<object>();
+}
+
+@section TopbarActions {
+  <a href="/Projects/Detail/@Model.Id" class="btn btn-outline btn-sm">← กลับ</a>
+}
+
+<div class="grid-2">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">👥 สมาชิกปัจจุบัน (@Model.Members.Count(m=>m.IsActive) คน)</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        @foreach(var m in Model.Members.Where(x=>x.IsActive)){
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg2);border-radius:10px">
+            <div style="display:flex;align-items:center;gap:10px">
+              @{ var colors=new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107"}; var ci=Math.Abs(m.UserId.GetHashCode())%colors.Length; }
+              <div class="avatar" style="background:@colors[ci]">@(m.User.FullName.Length>0?m.User.FullName[0].ToString().ToUpper():"?")</div>
+              <div>
+                <div style="font-weight:600;font-size:13px">@m.User.FullName</div>
+                <div style="font-size:11px;color:var(--text3)">@m.User.Email</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="badge badge-purple">@m.ProjectRole</span>
+              <form method="post" action="/Projects/RemoveMember" style="display:inline" onsubmit="return confirm('นำ @m.User.FullName ออกจากโปรเจค?')">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="projectId" value="@Model.Id">
+                <input type="hidden" name="userId" value="@m.UserId">
+                <button type="submit" class="btn btn-xs btn-danger">✕</button>
+              </form>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">➕ เพิ่มสมาชิก</div>
+      <form method="post" action="/Projects/AddMember">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="ProjectId" value="@Model.Id">
+        <div class="form-group">
+          <label>เลือกผู้ใช้</label>
+          <select name="UserId" required>
+            <option value="">-- เลือกผู้ใช้ --</option>
+            @if(ViewBag.AvailableUsers is List<dynamic> avail){
+              @foreach(var u in avail){
+                <option value="@u.Id">@u.FullName (@u.Email)</option>
+              }
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Project Role</label>
+          <select name="ProjectRole">
+            @foreach(var r in new[]{("TL","TL - Team Lead"),("PM","PM"),("PE","PE"),("DE","DE - Developer"),("DM","DM"),("QM","QM"),("QE","QE"),("SM","SM"),("SE","SE")})
+            { <option value="@r.Item1">@r.Item2</option> }
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">➕ เพิ่มสมาชิก</button>
+      </form>
+      <div class="divider"></div>
+      <p style="font-size:12px;color:var(--text3)">
+        หากไม่พบผู้ใช้ในรายการ ให้ไปที่
+        <a href="/Admin/BulkRegister" style="color:var(--accent)">Bulk Register</a>
+        เพื่อสร้างผู้ใช้ใหม่ก่อน
+      </p>
+    </div>
+  </div>
+</div>

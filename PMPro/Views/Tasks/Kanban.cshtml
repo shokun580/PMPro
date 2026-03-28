@@ -1,0 +1,91 @@
+@{
+  ViewData["Title"] = "Kanban Board";
+  var tasks = ViewBag.Tasks as List<PMPro.Models.ProjectTask> ?? new();
+  var proj = ViewBag.Project as PMPro.Models.Project;
+  var members = ViewBag.Members as List<PMPro.Models.ProjectMember> ?? new();
+  var perm = ViewBag.Permission as PMPro.Models.RoleMenuPermission;
+
+  var cols = new[]{
+    ("planned","📌 อยู่ในแผน","badge-gray"),
+    ("inprogress","🔄 กำลังทำ","badge-blue"),
+    ("done_ontime","✅ เสร็จตรงเวลา","badge-green"),
+    ("done_late","⏰ เสร็จล่าช้า","badge-yellow"),
+    ("rework","🔧 ปรับแก้","badge-purple"),
+    ("cancelled","❌ ยกเลิก","badge-red"),
+  };
+
+  var colors = new[]{"#4f8ef7","#7c5cfc","#00d4aa","#ff6b6b","#ffc107","#22c55e","#f97316"};
+  string AvatarColor(string? id){int h=0;foreach(char c in id??"")h=(h*31+c)%colors.Length;return colors[Math.Abs(h)];}
+}
+
+@section TopbarActions {
+  @if (perm?.CanCreate == true) {
+    <a href="/Tasks/Create?projectId=@proj?.Id" class="btn btn-primary btn-sm">➕ เพิ่มงาน</a>
+  }
+}
+
+<!-- Filter bar -->
+<form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+  <input type="hidden" name="projectId" value="@proj?.Id">
+  <select name="cycle" style="width:120px">
+    <option value="">ทุก Cycle</option>
+    @for(int c=1;c<=(proj?.TotalCycles??3);c++)
+    { <option value="@c" selected="@(ViewBag.SelectedCycle?.ToString()==c.ToString())">Cycle @c</option> }
+  </select>
+  <select name="sprint" style="width:120px">
+    <option value="">ทุก Sprint</option>
+    @for(int s=1;s<=(proj?.SprintsPerCycle??9);s++)
+    { <option value="@s" selected="@(ViewBag.SelectedSprint?.ToString()==s.ToString())">Sprint @s</option> }
+  </select>
+  <select name="assignee" style="width:150px">
+    <option value="">ทุกสมาชิก</option>
+    @foreach(var m in members)
+    { <option value="@m.UserId" selected="@(ViewBag.SelectedAssignee==m.UserId)">@m.User.FullName</option> }
+  </select>
+  <button type="submit" class="btn btn-outline btn-sm">🔍 Filter</button>
+</form>
+
+@Html.AntiForgeryToken()
+
+<div class="kanban-board">
+  @foreach (var (status, label, badge) in cols) {
+    var colTasks = tasks.Where(t => t.Status == status).ToList();
+    var totalPts = colTasks.Sum(t => t.EstimatedPoint);
+    <div class="kanban-col">
+      <div class="kanban-col-header">
+        <span>@label</span>
+        <span class="kanban-col-count">@colTasks.Count | @totalPts.ToString("0.#") pts</span>
+      </div>
+      <div class="kanban-tasks" data-status="@status">
+        @foreach (var t in colTasks) {
+          <div class="kanban-card" data-task-id="@t.Id" onclick="location.href='/Tasks/Edit/@t.Id'">
+            <div class="kanban-card-title">@t.Name</div>
+            <div class="kanban-card-meta">
+              <span class="point-badge">⚡ @t.EstimatedPoint pts</span>
+              @if (!string.IsNullOrEmpty(t.TaskType)) { <span class="badge badge-gray" style="font-size:10px">@t.TaskType</span> }
+              @{
+                var pcls = t.Priority switch{"high"=>"priority-high","mid"=>"priority-mid","low"=>"priority-low",_=>""};
+                var plbl = t.Priority switch{"high"=>"สูง","mid"=>"กลาง","low"=>"ต่ำ",_=>t.Priority};
+              }
+              <span class="@pcls" style="font-size:11px">@plbl</span>
+            </div>
+            @if (!string.IsNullOrEmpty(t.AssignedUserId) && t.AssignedUser != null) {
+              <div style="display:flex;align-items:center;gap:4px;margin-top:6px">
+                <div class="avatar" style="background:@AvatarColor(t.AssignedUserId);width:20px;height:20px;font-size:8px">
+                  @(t.AssignedUser.FullName.Length>0?t.AssignedUser.FullName[0].ToString().ToUpper():"?")
+                </div>
+                <span style="font-size:11px;color:var(--text2)">@t.AssignedUser.FullName</span>
+              </div>
+            }
+            @if (!string.IsNullOrEmpty(t.TaskCode)) {
+              <div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:'IBM Plex Mono',monospace">@t.TaskCode</div>
+            }
+          </div>
+        }
+      </div>
+      @if (perm?.CanCreate == true) {
+        <a href="/Tasks/Create?projectId=@proj?.Id&defaultStatus=@status" class="kanban-add-btn">＋ เพิ่มงาน</a>
+      }
+    </div>
+  }
+</div>
